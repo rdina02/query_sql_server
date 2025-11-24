@@ -1,0 +1,80 @@
+SELECT DATAAREA.ID, JADI.NAME BAHAN_JADI, BAKU.ITEMNAME BAHAN_BAKU, SUM(JADI.QTYJADI) QTYJADI, SUM(BAKU.QTYBAKU) QTYBAKU
+FROM DATAAREA  
+--LEFT JOIN PRODCALCTRANS AS A ON DATAAREA.ID = A.DATAAREAID AND DATAAREA.ID not in ('DAT','MUST', 'SDM', 'VIRT')
+--JOIN PRODCALCTRANS BB ON A.PRODID = BB.PRODID AND A.DATAAREAID = BB.DATAAREAID
+--LEFT JOIN INVENTTABLE B ON A.KEY1 = B.ITEMID 
+--LEFT JOIN INVENTDIM C ON A.KEY4INVENTDIMID = C.INVENTDIMID
+--LEFT JOIN PRODTABLE D ON A.KEY1 = D.ITEMID AND A.PRODID = D.PRODID AND A.KEY4INVENTDIMID = D.INVENTDIMID 
+INNER JOIN (SELECT a.dataareaid, D.name,  SUM(A.REALQTY) QTYJADI
+           FROM   PRODCALCTRANS AS A 
+           LEFT JOIN PRODTABLE D ON A.KEY1 = D.ITEMID AND A.PRODID = D.PRODID AND A.KEY4INVENTDIMID = D.INVENTDIMID
+           WHERE (A.DATAAREAID IN ('NEDA')) and A.CALCTYPE = '0' 
+                AND (A.KEY1 IN ('05-01-06-00001','05-01-06-00002','05-01-06-00003','05-01-06-00004','06-01-03-00001','06-01-03-00002','06-01-03-00003','06-01-03-00004'))
+                AND (A.TRANSDATE BETWEEN '20200101' AND '20200131')
+                and  a.PRODID IN (SELECT A.PRODID
+                                   FROM   PRODCALCTRANS AS A 
+                                   JOIN PRODCALCTRANS B ON A.PRODID = B.PRODID AND A.DATAAREAID = B.DATAAREAID
+                                   WHERE (A.DATAAREAID IN ('NEDA', 'NHBA')) 
+                                   AND ((A.KEY1 IN ('05-01-06-00001','05-01-06-00002','05-01-06-00003','05-01-06-00004','06-01-03-00001','06-01-03-00002','06-01-03-00003','06-01-03-00004')) 
+                                        AND (A.PRODUCTION = 1))
+                                   AND (B.KEY1 IN ('05-01-07-00001','05-01-08-00001','05-01-09-00001','06-01-04-00001','06-01-05-00001','06-01-06-00001', '05-01-03-00001') AND B.PRODUCTION <> 1)
+                                    AND (A.TRANSDATE BETWEEN '20200101' AND '20200131')
+                                    )
+           GROUP BY a.dataareaid, D.name
+           ) JADI ON DATAAREA.ID = JADI.DATAAREAID -- AND A.PRODID = JADI.PRODID AND A.CALCTYPE = '0' 
+INNER JOIN (SELECT B.dataareaid, d.ITEMNAME, SUM(B.REALCONSUMP) QTYBAKU
+           FROM   PRODCALCTRANS AS B 
+           LEFT JOIN INVENTTABLE D ON b.KEY1 = D.ITEMID AND D.DATAAREAID = 'VIRT'
+           WHERE (B.DATAAREAID IN ('NEDA')) and B.CALCTYPE in ('2','1') 
+                AND (B.KEY1 IN ('05-01-07-00001','05-01-08-00001','05-01-09-00001','06-01-04-00001','06-01-05-00001','06-01-06-00001', '05-01-03-00001' ))
+                AND (B.TRANSDATE BETWEEN '20200101' AND '20200131')
+                and  b.PRODID IN (SELECT A.PRODID
+                                   FROM   PRODCALCTRANS AS A 
+                                   JOIN PRODCALCTRANS B ON A.PRODID = B.PRODID AND A.DATAAREAID = B.DATAAREAID
+                                   WHERE (A.DATAAREAID IN ('NEDA')) 
+                                   AND ((A.KEY1 IN ('05-01-06-00001','05-01-06-00002','05-01-06-00003','05-01-06-00004','06-01-03-00001','06-01-03-00002','06-01-03-00003','06-01-03-00004')) 
+                                        AND (A.PRODUCTION = 1))
+                                   AND (B.KEY1 IN ('05-01-07-00001','05-01-08-00001','05-01-09-00001','06-01-04-00001','06-01-05-00001','06-01-06-00001', '05-01-03-00001') AND B.PRODUCTION <> 1)
+                                    AND (A.TRANSDATE BETWEEN '20200101' AND '20200131')
+                                    )
+           GROUP BY B.dataareaid, d.ITEMNAME
+           ) BAKU ON DATAAREA.ID = BAKU.DATAAREAID --AND a.PRODID = BAKU.PRODID AND A.CALCTYPE IN ('2','1') 
+where DATAAREA.ID = 'NEDA'
+GROUP BY  DATAAREA.ID, JADI.NAME, BAKU.ITEMNAME 
+           
+
+
+SELECT a.dataareaid, A.PRODID, D.name,  A.REALQTY QTYJADI
+           FROM   PRODCALCTRANS AS A 
+           LEFT JOIN PRODTABLE D ON A.KEY1 = D.ITEMID AND A.PRODID = D.PRODID AND A.KEY4INVENTDIMID = D.INVENTDIMID
+           WHERE A.DATAAREAID IN ('NEDA') and A.CALCTYPE = '0' 
+                AND (A.KEY1 IN ('05-01-06-00001','05-01-06-00002','05-01-06-00003','05-01-06-00004','06-01-03-00001','06-01-03-00002','06-01-03-00003','06-01-03-00004'))
+                AND (A.TRANSDATE BETWEEN '20200101' AND '20200131')
+                and  a.PRODID IN (SELECT A.PRODID
+                                   FROM   PRODCALCTRANS AS A 
+                                   JOIN PRODCALCTRANS B ON A.PRODID = B.PRODID AND A.DATAAREAID = B.DATAAREAID
+                                   WHERE (A.DATAAREAID IN ('NEDA', 'NHBA')) 
+                                   AND ((A.KEY1 IN ('05-01-06-00001','05-01-06-00002','05-01-06-00003','05-01-06-00004','06-01-03-00001','06-01-03-00002','06-01-03-00003','06-01-03-00004')) 
+                                        AND (A.PRODUCTION = 1))
+                                   AND (B.KEY1 IN ('05-01-07-00001','05-01-08-00001','05-01-09-00001','06-01-04-00001','06-01-05-00001','06-01-06-00001', '05-01-03-00001') AND B.PRODUCTION <> 1)
+                                    AND (A.TRANSDATE BETWEEN '20200101' AND '20200131')
+                                    )
+                                    
+                                    
+SELECT B.dataareaid, B.PRODID, B.REALCONSUMP QTYBAKU, d.ITEMname
+           FROM   PRODCALCTRANS AS B 
+           LEFT JOIN INVENTTABLE D ON b.KEY1 = D.ITEMID AND D.DATAAREAID = 'VIRT'
+           WHERE (B.DATAAREAID IN ('NEDA')) and B.CALCTYPE in ('2','1') 
+                AND (B.KEY1 IN ('05-01-07-00001','05-01-08-00001','05-01-09-00001','06-01-04-00001','06-01-05-00001','06-01-06-00001', '05-01-03-00001' ))
+                AND (B.TRANSDATE BETWEEN '20200101' AND '20200131')
+                and  b.PRODID IN (SELECT A.PRODID
+                                   FROM   PRODCALCTRANS AS A 
+                                   JOIN PRODCALCTRANS B ON A.PRODID = B.PRODID AND A.DATAAREAID = B.DATAAREAID
+                                   WHERE (A.DATAAREAID IN ('NEDA')) 
+                                   AND ((A.KEY1 IN ('05-01-06-00001','05-01-06-00002','05-01-06-00003','05-01-06-00004','06-01-03-00001','06-01-03-00002','06-01-03-00003','06-01-03-00004')) 
+                                        AND (A.PRODUCTION = 1))
+                                   AND (B.KEY1 IN ('05-01-07-00001','05-01-08-00001','05-01-09-00001','06-01-04-00001','06-01-05-00001','06-01-06-00001', '05-01-03-00001') AND B.PRODUCTION <> 1)
+                                    AND (A.TRANSDATE BETWEEN '20200101' AND '20200131')
+                                    )
+                                    
+                                    select * from inventTABLE WHERE DATAAREAID = 'VIRT'
